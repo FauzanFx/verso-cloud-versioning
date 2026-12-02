@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verso</title>
+  <link rel="icon" type="image/jpeg" href="/logo-verso.jpeg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f8fafc; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .soft-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 10px 30px -12px rgba(79, 70, 229, 0.07);
+    }
+    .tour-spotlight {
+      position: relative;
+      z-index: 60 !important;
+      box-shadow: 0 0 0 4px #4F46E5, 0 20px 50px -10px rgba(0, 0, 0, 0.35) !important;
+      background: #ffffff !important;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-700">
+
+  <!-- Top Header (Clean White Theme, Mobile Friendly & Vertically Centered) -->
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <img src="/logo-verso.jpeg" alt="Logo Verso" class="w-8 h-8 sm:w-9 sm:h-9 object-contain rounded-lg" />
+        <span class="font-bold text-base sm:text-lg tracking-tight text-[#3B336A] leading-none">Verso</span>
+      </div>
+
+      <!-- User Profile & Actions -->
+      <div id="navUserSection" class="hidden flex items-center gap-2 sm:gap-2.5">
+        <button onclick="startOnboardingTour(0)" title="Mulai Panduan Penggunaan"
+          class="h-8 px-2.5 sm:px-3 rounded-lg text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-100 inline-flex items-center justify-center gap-1.5 leading-none transition">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <span>Panduan</span>
+        </button>
+
+        <div class="h-5 w-px bg-gray-200 hidden sm:block"></div>
+
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-semibold text-xs inline-flex items-center justify-center uppercase shrink-0 leading-none" id="navAvatar">
+            U
+          </div>
+          <div class="hidden sm:block text-left">
+            <div class="text-xs font-semibold text-gray-800 leading-tight" id="navUsername"></div>
+            <div class="text-[10px] text-gray-400 leading-tight" id="navQuotaMini">Kuota 5 GB</div>
+          </div>
+        </div>
+
+        <button onclick="logout()"
+          class="h-8 px-3 rounded-lg text-xs font-medium text-gray-600 hover:text-red-600 hover:bg-red-50 border border-gray-200 hover:border-red-100 inline-flex items-center justify-center leading-none transition">
+          Keluar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 max-w-md hidden"></div>
+
+  <!-- Guided Onboarding Dark Overlay -->
+  <div id="tourOverlay" onclick="endOnboardingTour()" class="fixed inset-0 bg-gray-900/55 backdrop-blur-[1.5px] z-50 hidden transition-opacity"></div>
+
+  <!-- Auth View (Login / Register - Clean White Theme) -->
+  <main id="authView" class="max-w-md mx-auto mt-10 sm:mt-16 px-4 pb-10">
+    <div class="soft-card rounded-2xl p-6 sm:p-8 bg-white">
+      <div class="text-center mb-6">
+        <img src="/logo-verso.jpeg" alt="Logo Verso" class="w-16 h-16 object-contain mx-auto mb-2" />
+        <h2 class="text-lg font-bold text-gray-800">Selamat Datang di Verso</h2>
+        <p class="text-xs text-gray-500 mt-1">Masuk untuk mengelola penyimpanan cloud Anda</p>
+      </div>
+
+      <div class="flex gap-1.5 mb-6 bg-gray-100 p-1 rounded-xl">
+        <button id="tabLoginBtn" onclick="switchAuthTab('login')"
+          class="flex-1 py-2 text-xs font-semibold rounded-lg bg-white text-gray-800 shadow-sm transition">
+          Masuk (Login)
+        </button>
+        <button id="tabRegisterBtn" onclick="switchAuthTab('register')"
+          class="flex-1 py-2 text-xs font-semibold rounded-lg text-gray-500 hover:text-gray-800 transition">
+          Daftar Akun
+        </button>
+      </div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1.5">Username</label>
+          <input id="authUsername" type="text" required placeholder="Masukkan username..."
+            class="w-full px-3.5 py-2.5 rounded-lg bg-gray-50 border border-gray-200 text-sm text-gray-800 focus:outline-none focus:bg-white focus:border-indigo-500 transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1.5">Password</label>
+          <input id="authPassword" type="password" required placeholder="Minimal 6 karakter"
+            class="w-full px-3.5 py-2.5 rounded-lg bg-gray-50 border border-gray-200 text-sm text-gray-800 focus:outline-none focus:bg-white focus:border-indigo-500 transition" />
+        </div>
+        <button id="authSubmitBtn" type="submit"
+          class="w-full py-2.5 rounded-lg bg-[#4B3F97] hover:bg-[#3f3482] font-semibold text-sm text-white shadow-sm transition">
+          Masuk ke Verso
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Main Workspace View -->
+  <main id="workspaceView" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+
+    <!-- Storage Quota Bar + Single Search Bar (Tidak Double di Mobile/Desktop) -->
+    <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3.5 bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
+      <div class="flex-1">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="font-semibold text-gray-700 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-[#4B3F97]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path>
+            </svg>
+            <span>Kapasitas Penyimpanan Anda</span>
+          </span>
+          <span id="quotaTextLabel" class="font-mono text-xs font-semibold text-[#4B3F97]">0 B / 5 GB (0%)</span>
+        </div>
+        <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+          <div id="quotaProgressBar" class="h-full bg-gradient-to-r from-[#4B3F97] to-teal-400 rounded-full transition-all duration-300" style="width: 1%"></div>
+        </div>
+      </div>
+
+      <!-- Single Unified Search Input -->
+      <div class="relative w-full md:w-72 shrink-0">
+        <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+        </svg>
+        <input id="searchInput" type="text" oninput="syncSearch(this.value)" placeholder="Cari nama file atau SHA-256..."
+          class="w-full pl-10 pr-4 py-2 rounded-lg bg-gray-50 border border-gray-200 text-xs text-gray-700 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-indigo-400 transition" />
+      </div>
+    </div>
+
+    <!-- Category Summary Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-[#F4F3FF] border border-indigo-100/80 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between">
+        <div>
+          <div class="w-8 h-8 rounded-lg bg-[#4B3F97] text-white flex items-center justify-center mb-2">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"></path></svg>
+          </div>
+          <div class="text-xs font-semibold text-gray-800">Dokumen</div>
+          <div id="statDocsCount" class="text-[11px] text-gray-500 mt-0.5">0 file</div>
+        </div>
+        <div id="statDocsSize" class="text-xs font-bold text-[#4B3F97]">0 B</div>
+      </div>
+
+      <div class="bg-[#EEFCFA] border border-teal-100/80 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between">
+        <div>
+          <div class="w-8 h-8 rounded-lg bg-[#2DD4BF] text-white flex items-center justify-center mb-2">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"></path></svg>
+          </div>
+          <div class="text-xs font-semibold text-gray-800">Spreadsheet</div>
+          <div id="statSheetsCount" class="text-[11px] text-gray-500 mt-0.5">0 file</div>
+        </div>
+        <div id="statSheetsSize" class="text-xs font-bold text-teal-700">0 B</div>
+      </div>
+
+      <div class="bg-[#FFF9EB] border border-amber-100/80 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between">
+        <div>
+          <div class="w-8 h-8 rounded-lg bg-[#FBBF24] text-white flex items-center justify-center mb-2">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"></path></svg>
+          </div>
+          <div class="text-xs font-semibold text-gray-800">Gambar</div>
+          <div id="statImagesCount" class="text-[11px] text-gray-500 mt-0.5">0 file</div>
+        </div>
+        <div id="statImagesSize" class="text-xs font-bold text-amber-700">0 B</div>
+      </div>
+
+      <div class="bg-[#FFF2F0] border border-rose-100/80 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between">
+        <div>
+          <div class="w-8 h-8 rounded-lg bg-[#F87171] text-white flex items-center justify-center mb-2">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"></path></svg>
+          </div>
+          <div class="text-xs font-semibold text-gray-800">Video</div>
+          <div id="statVideosCount" class="text-[11px] text-gray-500 mt-0.5">0 file</div>
+        </div>
+        <div id="statVideosSize" class="text-xs font-bold text-rose-700">0 B</div>
+      </div>
+    </div>
+
+    <!-- Main Top Grid: Card Upload (Kiri) & Card Folder/Trash (Kanan) -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+
+      <!-- Card 1: Unggah File Baru -->
+      <div id="tourCardUpload" class="lg:col-span-2 soft-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between relative transition-all">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-indigo-50 text-[#4B3F97] flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+              </svg>
+            </div>
+            <h2 class="text-sm font-bold text-gray-800">Unggah File Baru</h2>
+
+            <!-- Ikon (i) dengan Hover & Tap Tooltip -->
+            <div class="relative group inline-block">
+              <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden')"
+                class="w-4 h-4 rounded-full bg-gray-100 hover:bg-indigo-100 text-gray-500 hover:text-indigo-600 text-[10px] font-bold flex items-center justify-center transition">
+                i
+              </button>
+              <div class="hidden group-hover:block absolute left-0 sm:left-0 top-6 w-64 sm:w-80 p-3.5 rounded-xl bg-gray-900 text-white text-xs shadow-xl z-40 leading-relaxed">
+                <div class="font-semibold text-indigo-300 mb-1">Unggah & Versioning Otomatis</div>
+                Mengunggah file dengan nama yang sama pada folder aktif otomatis membuat versi baru (<code class="text-cyan-300">v2, v3</code>) jika isinya berubah, atau menolak duplikasi jika kode <b>SHA-256</b> sama.
+                <div id="supportedExtTooltip" class="mt-2 pt-2 border-t border-gray-700 text-[10px] text-gray-300 font-mono">
+                  Format: .pdf, .doc, .docx, .xls, .xlsx, .csv, .ppt, .pptx, .jpg, .png, .gif, .webp, .svg, .mp4, .mkv, .avi
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <span id="policyInfoBadge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-gray-100 text-gray-600"></span>
+        </div>
+
+        <form id="uploadForm" onsubmit="handleUpload(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+          <input id="fileInput" type="file" required
+            class="flex-1 text-xs text-gray-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-[#4B3F97] hover:file:bg-indigo-100 bg-gray-50 border border-gray-200 rounded-xl p-1.5 cursor-pointer transition" />
+          <button id="uploadBtn" type="submit"
+            class="px-5 py-2.5 rounded-lg bg-[#4B3F97] hover:bg-[#3f3482] text-white font-semibold text-xs transition whitespace-nowrap shadow-sm">
+            Unggah File
+          </button>
+        </form>
+
+        <!-- Popover Guided Onboarding (Langkah 1 - Responsif HP & Laptop) -->
+        <div id="tourPopover0" class="hidden fixed sm:absolute bottom-4 left-4 right-4 sm:bottom-auto sm:left-4 sm:-bottom-40 sm:w-96 bg-white border border-indigo-200 rounded-2xl p-4 shadow-2xl z-[70]">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 text-indigo-600">Langkah 1 dari 3</span>
+            <button onclick="endOnboardingTour()" class="text-gray-400 hover:text-gray-600 text-xs">Lewati</button>
+          </div>
+          <h4 class="text-xs font-bold text-gray-800 mb-1">Unggah File & Versioning Otomatis</h4>
+          <p class="text-xs text-gray-600 leading-relaxed mb-3">
+            Pilih file Anda lalu tekan <b>Unggah File</b>. Jika Anda mengunggah ulang file bernama sama setelah diedit, sistem otomatis menyimpan versi baru (<b>v2, v3</b>) tanpa menghapus versi lama.
+          </p>
+          <div class="flex items-center justify-end gap-2">
+            <button onclick="endOnboardingTour()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:bg-gray-100">Selesai</button>
+            <button onclick="nextOnboardingStep()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#4B3F97] hover:bg-[#3f3482] text-white">Selanjutnya &rarr;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Navigasi & Tempat Sampah -->
+      <div id="tourCardFolder" class="soft-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 relative transition-all">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <div class="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+              </svg>
+            </div>
+            <h2 class="text-sm font-bold text-gray-800">Navigasi & Tempat Sampah</h2>
+
+            <!-- Ikon (i) dengan Hover & Tap Tooltip -->
+            <div class="relative group inline-block">
+              <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden')"
+                class="w-4 h-4 rounded-full bg-gray-100 hover:bg-indigo-100 text-gray-500 hover:text-indigo-600 text-[10px] font-bold flex items-center justify-center transition">
+                i
+              </button>
+              <div class="hidden group-hover:block absolute right-0 top-6 w-64 sm:w-72 p-3.5 rounded-xl bg-gray-900 text-white text-xs shadow-xl z-40 leading-relaxed">
+                <div class="font-semibold text-teal-300 mb-1">Manajemen Direktori & Trash</div>
+                Kelola struktur folder kerja Anda atau beralih ke tampilan <b>Tempat Sampah</b> untuk memulihkan file yang dihapus sementara.
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-1.5 bg-gray-100 p-1 rounded-xl">
+            <button id="btnViewActive" onclick="setViewMode('active')"
+              class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-white text-gray-800 shadow-sm transition">
+              File Aktif
+            </button>
+            <button id="btnViewTrash" onclick="setViewMode('deleted')"
+              class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold text-gray-500 hover:text-gray-800 transition">
+              Tempat Sampah
+            </button>
+          </div>
+        </div>
+
+        <form onsubmit="handleCreateFolder(event)" class="flex gap-2">
+          <input id="newFolderName" type="text" placeholder="Buat folder baru..."
+            class="flex-1 px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-indigo-400 transition" />
+          <button type="submit"
+            class="px-3.5 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-semibold text-gray-700 transition shrink-0">
+            + Folder
+          </button>
+        </form>
+
+        <!-- Popover Guided Onboarding (Langkah 2) -->
+        <div id="tourPopover1" class="hidden fixed sm:absolute bottom-4 left-4 right-4 sm:bottom-auto sm:right-0 sm:left-auto sm:-bottom-40 sm:w-96 bg-white border border-indigo-200 rounded-2xl p-4 shadow-2xl z-[70]">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 text-indigo-600">Langkah 2 dari 3</span>
+            <button onclick="endOnboardingTour()" class="text-gray-400 hover:text-gray-600 text-xs">Lewati</button>
+          </div>
+          <h4 class="text-xs font-bold text-gray-800 mb-1">Organisasi Folder & Pemulihan Trash</h4>
+          <p class="text-xs text-gray-600 leading-relaxed mb-3">
+            Buat folder untuk mengelompokkan dokumen Anda, atau buka tab <b>Tempat Sampah</b> untuk mengembalikan file yang tidak sengaja terhapus.
+          </p>
+          <div class="flex items-center justify-end gap-2">
+            <button onclick="prevOnboardingStep()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:bg-gray-100">&larr; Sebelumnya</button>
+            <button onclick="nextOnboardingStep()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#4B3F97] hover:bg-[#3f3482] text-white">Selanjutnya &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Breadcrumb / Folder Bar -->
+    <div id="folderBar" class="flex items-center flex-wrap gap-2 bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-xs shadow-sm">
+      <button onclick="selectFolder(null, 'Root')" class="font-semibold text-[#4B3F97] hover:underline flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path></svg>
+        <span>Semua File (Root)</span>
+      </button>
+      <span id="currentFolderLabel" class="text-gray-400 font-medium"></span>
+      <div id="folderPills" class="flex flex-wrap gap-1.5 ml-1"></div>
+    </div>
+
+    <!-- Daftar File Tersimpan (Tabel di Desktop, Card List di HP) -->
+    <div id="tourCardTable" class="soft-card rounded-2xl overflow-visible relative transition-all">
+      <!-- Popover Guided Onboarding (Langkah 3) -->
+      <div id="tourPopover2" class="hidden fixed sm:absolute bottom-4 left-4 right-4 sm:bottom-auto sm:left-6 sm:right-auto sm:-top-40 sm:w-96 bg-white border border-indigo-200 rounded-2xl p-4 shadow-2xl z-[70]">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 text-indigo-600">Langkah 3 dari 3</span>
+          <button onclick="endOnboardingTour()" class="text-gray-400 hover:text-gray-600 text-xs">Tutup</button>
+        </div>
+        <h4 class="text-xs font-bold text-gray-800 mb-1">Riwayat Versi, Restore, & Unduhan</h4>
+        <p class="text-xs text-gray-600 leading-relaxed mb-3">
+          Klik <b>Riwayat</b> pada file untuk melihat seluruh versinya dan menekan <b>Pulihkan Versi Ini</b> jika ingin kembali ke versi sebelumnya, atau tekan <b>Unduh</b> untuk mengambil file.
+        </p>
+        <div class="flex items-center justify-end gap-2">
+          <button onclick="prevOnboardingStep()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:bg-gray-100">&larr; Sebelumnya</button>
+          <button onclick="endOnboardingTour()" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Selesai</button>
+        </div>
+      </div>
+
+      <div class="px-4 sm:px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h3 id="tableTitle" class="text-sm font-bold text-gray-800">Daftar File Tersimpan</h3>
+
+          <!-- Ikon (i) dengan Hover & Tap Tooltip -->
+          <div class="relative group inline-block">
+            <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden')"
+              class="w-4 h-4 rounded-full bg-gray-100 hover:bg-indigo-100 text-gray-500 hover:text-indigo-600 text-[10px] font-bold flex items-center justify-center transition">
+              i
+            </button>
+            <div class="hidden group-hover:block absolute left-0 top-6 w-64 sm:w-80 p-3.5 rounded-xl bg-gray-900 text-white text-xs shadow-xl z-40 leading-relaxed">
+              <div class="font-semibold text-indigo-300 mb-1">Kontrol Versi & Integritas Objek</div>
+              Buka <b>Riwayat</b> untuk memeriksa daftar versi file, sidik jari <b>SHA-256</b>, serta mengembalikan (<i>Restore</i>) versi terdahulu kapan saja.
+            </div>
+          </div>
+        </div>
+
+        <button onclick="loadWorkspace()"
+          class="px-3 py-1.5 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 text-xs font-medium text-gray-600 transition">
+          Muat Ulang
+        </button>
+      </div>
+
+      <!-- Tampilan Kartu untuk Layar HP (< md) -->
+      <div id="filesMobileCards" class="md:hidden divide-y divide-gray-100"></div>
+
+      <!-- Tampilan Tabel untuk Layar Laptop/Desktop (>= md) -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-gray-100 text-[11px] font-semibold uppercase tracking-wider text-gray-400 bg-gray-50/60">
+              <th class="py-3 px-5">Nama File</th>
+              <th class="py-3 px-4">Versi Aktif</th>
+              <th class="py-3 px-4">Ukuran</th>
+              <th class="py-3 px-4">Checksum SHA-256 & Tier</th>
+              <th class="py-3 px-4">Diperbarui</th>
+              <th class="py-3 px-5 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="filesTableBody" class="divide-y divide-gray-100 text-xs"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal: Riwayat Versi, Metadata Big Data, & Log Aktivitas -->
+  <div id="historyModal" class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-white border border-gray-200 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/70">
+        <div class="pr-2">
+          <h3 id="modalFileName" class="text-sm font-bold text-gray-800 break-all">Riwayat File</h3>
+          <p id="modalParallelBadge" class="text-[11px] font-medium text-emerald-600 mt-0.5"></p>
+        </div>
+        <button onclick="closeHistoryModal()" class="w-8 h-8 rounded-lg hover:bg-gray-200/60 text-gray-400 hover:text-gray-700 text-lg font-bold flex items-center justify-center shrink-0">&times;</button>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-6">
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-[#4B3F97] mb-3">
+            Daftar Versi Tersimpan
+          </h4>
+          <div id="modalVersionsList" class="space-y-3"></div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3">
+            Jejak Aktivitas File
+          </h4>
+          <div id="modalActivityList" class="bg-gray-50 border border-gray-200 rounded-xl divide-y divide-gray-200/70 max-h-56 overflow-y-auto text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Unduh File (Sederhana & Bersih) -->
+  <div id="downloadModal" class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white border border-gray-200 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <h3 class="text-sm font-bold text-gray-800">Unduh File</h3>
+        <button onclick="closeDownloadModal()" class="text-gray-400 hover:text-gray-700 text-lg font-bold">&times;</button>
+      </div>
+      <div id="downloadModalContent" class="space-y-3.5 text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    const _origFetch = window.fetch;
+    window.fetch = function(url, options = {}) {
+      options.headers = Object.assign({ 'ngrok-skip-browser-warning': 'true' }, options.headers || {});
+      return _origFetch(url, options);
+    };
+    let authMode = 'login';
+    let currentUser = null;
+    let currentFolderId = null;
+    let currentFolderName = 'Root';
+    let currentViewMode = 'active';
+    let allLoadedFiles = [];
+    let currentTourStep = -1;
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastBox');
+      const styles = {
+        info: 'bg-white border-indigo-500 text-gray-800',
+        success: 'bg-white border-emerald-500 text-gray-800',
+        warn: 'bg-white border-amber-500 text-gray-800',
+        error: 'bg-white border-red-500 text-red-700',
+      };
+      box.className = `fixed bottom-4 right-4 left-4 sm:left-auto z-50 max-w-md border-l-4 border border-gray-200 rounded-xl p-4 shadow-xl text-xs font-medium ${styles[type] || styles.info}`;
+      box.innerHTML = msg;
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 5000);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // Guided Onboarding Logic
+    const tourTargets = ['tourCardUpload', 'tourCardFolder', 'tourCardTable'];
+    function startOnboardingTour(step = 0) {
+      currentTourStep = step;
+      document.getElementById('tourOverlay').classList.remove('hidden');
+      renderTourStep();
+    }
+
+    function renderTourStep() {
+      tourTargets.forEach((id, idx) => {
+        const el = document.getElementById(id);
+        const pop = document.getElementById(`tourPopover${idx}`);
+        if (el) el.classList.remove('tour-spotlight');
+        if (pop) pop.classList.add('hidden');
+      });
+
+      const activeId = tourTargets[currentTourStep];
+      const activeEl = document.getElementById(activeId);
+      const activePop = document.getElementById(`tourPopover${currentTourStep}`);
+      if (activeEl && activePop) {
+        activeEl.classList.add('tour-spotlight');
+        activePop.classList.remove('hidden');
+        activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function nextOnboardingStep() {
+      if (currentTourStep < tourTargets.length - 1) {
+        currentTourStep++;
+        renderTourStep();
+      } else {
+        endOnboardingTour();
+      }
+    }
+
+    function prevOnboardingStep() {
+      if (currentTourStep > 0) {
+        currentTourStep--;
+        renderTourStep();
+      }
+    }
+
+    function endOnboardingTour() {
+      currentTourStep = -1;
+      document.getElementById('tourOverlay').classList.add('hidden');
+      tourTargets.forEach((id, idx) => {
+        const el = document.getElementById(id);
+        const pop = document.getElementById(`tourPopover${idx}`);
+        if (el) el.classList.remove('tour-spotlight');
+        if (pop) pop.classList.add('hidden');
+      });
+      localStorage.setItem('verso_onboarding_seen', '1');
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      const loginBtn = document.getElementById('tabLoginBtn');
+      const regBtn = document.getElementById('tabRegisterBtn');
+      const submitBtn = document.getElementById('authSubmitBtn');
+      if (mode === 'login') {
+        loginBtn.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-white text-gray-800 shadow-sm transition';
+        regBtn.className = 'flex-1 py-2 text-xs font-semibold rounded-lg text-gray-500 hover:text-gray-800 transition';
+        submitBtn.textContent = 'Masuk ke Verso';
+      } else {
+        regBtn.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-white text-gray-800 shadow-sm transition';
+        loginBtn.className = 'flex-1 py-2 text-xs font-semibold rounded-lg text-gray-500 hover:text-gray-800 transition';
+        submitBtn.textContent = 'Daftar & Masuk';
+      }
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const username = document.getElementById('authUsername').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || 'Gagal autentikasi', 'error');
+          return;
+        }
+        if (data.user?.role === 'admin' || data.redirect_to === '/admin') {
+          window.location.replace('/admin');
+          return;
+        }
+        showToast(`Selamat datang, ${data.user.username}!`, 'success');
+        await checkSession(authMode === 'register');
+      } catch (err) {
+        showToast('Kesalahan jaringan: ' + err.message, 'error');
+      }
+    }
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      currentUser = null;
+      document.getElementById('navUserSection').classList.add('hidden');
+      document.getElementById('workspaceView').classList.add('hidden');
+      document.getElementById('authView').classList.remove('hidden');
+    }
+
+    function renderStorageQuota(usage) {
+      if (!usage) return;
+      const used = usage.used_bytes || 0;
+      const quota = usage.quota_bytes || 5 * 1024 * 1024 * 1024;
+      const pct = Math.min(100, Number(((used / quota) * 100).toFixed(1)));
+      document.getElementById('quotaTextLabel').textContent =
+        `${formatBytes(used)} / ${formatBytes(quota)} (${pct}%)`;
+      document.getElementById('navQuotaMini').textContent =
+        `${formatBytes(used)} / ${formatBytes(quota)}`;
+      document.getElementById('quotaProgressBar').style.width = `${Math.max(1, pct)}%`;
+    }
+
+    async function checkSession(forceTour = false) {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          if (errData.frozen) {
+            showToast(errData.error, 'error');
+          }
+          document.getElementById('authView').classList.remove('hidden');
+          document.getElementById('workspaceView').classList.add('hidden');
+          return;
+        }
+        const data = await res.json();
+        // Jika role adalah admin, langsung arahkan ke Dashboard Admin (/admin)
+        if (data.user.role === 'admin') {
+          window.location.replace('/admin');
+          return;
+        }
+
+        currentUser = data.user;
+        document.getElementById('authView').classList.add('hidden');
+        document.getElementById('workspaceView').classList.remove('hidden');
+        document.getElementById('navUserSection').classList.remove('hidden');
+
+        document.getElementById('navAvatar').textContent = (data.user.username || 'U')[0].toUpperCase();
+        document.getElementById('navUsername').textContent = data.user.username;
+
+        renderStorageQuota(data.storage_usage);
+
+        if (data.supported_extensions) {
+          document.getElementById('supportedExtTooltip').textContent =
+            'Format didukung: ' + data.supported_extensions.join(', ');
+        }
+        document.getElementById('policyInfoBadge').textContent =
+          `Maks ${data.policy.max_versions} versi`;
+
+        await loadWorkspace();
+
+        if (forceTour || !localStorage.getItem('verso_onboarding_seen')) {
+          setTimeout(() => startOnboardingTour(0), 400);
+        }
+      } catch {}
+    }
+
+    function setViewMode(mode) {
+      currentViewMode = mode;
+      const btnActive = document.getElementById('btnViewActive');
+      const btnTrash = document.getElementById('btnViewTrash');
+      const title = document.getElementById('tableTitle');
+
+      if (mode === 'active') {
+        btnActive.className = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-white text-gray-800 shadow-sm transition';
+        btnTrash.className = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold text-gray-500 hover:text-gray-800 transition';
+        title.textContent = 'Daftar File Tersimpan';
+      } else {
+        btnTrash.className = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-white text-rose-600 shadow-sm transition';
+        btnActive.className = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold text-gray-500 hover:text-gray-800 transition';
+        title.textContent = 'Tempat Sampah (Trash)';
+      }
+      loadWorkspace();
+    }
+
+    function selectFolder(id, name) {
+      currentFolderId = id;
+      currentFolderName = name || 'Root';
+      loadWorkspace();
+    }
+
+    async function handleCreateFolder(e) {
+      e.preventDefault();
+      const input = document.getElementById('newFolderName');
+      const name = input.value.trim();
+      if (!name) return;
+
+      const res = await fetch('/api/folders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ folder_name: name, parent_folder_id: currentFolderId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal membuat folder', 'error');
+        return;
+      }
+      input.value = '';
+      showToast(`Folder '${data.folder_name}' berhasil dibuat.`, 'success');
+      loadWorkspace();
+    }
+
+    function updateCategoryCards(files) {
+      let docs = { count: 0, size: 0 };
+      let sheets = { count: 0, size: 0 };
+      let images = { count: 0, size: 0 };
+      let videos = { count: 0, size: 0 };
+
+      files.forEach((f) => {
+        const sz = f.latest_version?.file_size || 0;
+        const ext = (f.extension || '').toLowerCase();
+        if (['.pdf', '.doc', '.docx', '.ppt', '.pptx'].includes(ext)) {
+          docs.count++; docs.size += sz;
+        } else if (['.xls', '.xlsx', '.csv'].includes(ext)) {
+          sheets.count++; sheets.size += sz;
+        } else if (['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg'].includes(ext)) {
+          images.count++; images.size += sz;
+        } else if (['.mp4', '.mkv', '.avi'].includes(ext)) {
+          videos.count++; videos.size += sz;
+        }
+      });
+
+      document.getElementById('statDocsCount').textContent = `${docs.count} file`;
+      document.getElementById('statDocsSize').textContent = formatBytes(docs.size);
+      document.getElementById('statSheetsCount').textContent = `${sheets.count} file`;
+      document.getElementById('statSheetsSize').textContent = formatBytes(sheets.size);
+      document.getElementById('statImagesCount').textContent = `${images.count} file`;
+      document.getElementById('statImagesSize').textContent = formatBytes(images.size);
+      document.getElementById('statVideosCount').textContent = `${videos.count} file`;
+      document.getElementById('statVideosSize').textContent = formatBytes(videos.size);
+    }
+
+    async function refreshUserQuota() {
+      const meRes = await fetch('/api/auth/me');
+      if (meRes.ok) {
+        const meData = await meRes.json();
+        renderStorageQuota(meData.storage_usage);
+      }
+    }
+
+    async function loadWorkspace() {
+      const lbl = document.getElementById('currentFolderLabel');
+      if (currentFolderId) {
+        lbl.innerHTML = `
+          <span class="inline-flex items-center gap-1.5 text-gray-700 font-semibold">
+            <span>/ 📁 ${currentFolderName}</span>
+            <button onclick="promptRenameFolder('${currentFolderId}', '${currentFolderName}')" title="Ganti Nama Folder Ini" class="px-1.5 py-0.5 rounded bg-gray-100 hover:bg-indigo-50 text-gray-500 hover:text-indigo-600 text-[11px]">✎</button>
+            <button onclick="deleteFolder('${currentFolderId}', '${currentFolderName}')" title="Hapus Folder Ini" class="px-1.5 py-0.5 rounded bg-gray-100 hover:bg-rose-50 text-gray-500 hover:text-rose-600 text-[11px]">&times;</button>
+          </span>`;
+      } else {
+        lbl.innerHTML = '';
+      }
+
+      const fRes = await fetch(
+        `/api/folders${currentFolderId ? `?parent_id=${currentFolderId}` : ''}`
+      );
+      if (fRes.ok) {
+        const fData = await fRes.json();
+        const pills = document.getElementById('folderPills');
+        pills.innerHTML = (fData.folders || [])
+          .map(
+            (f) => `
+          <div class="inline-flex items-center rounded-lg bg-gray-50 border border-gray-200 overflow-hidden">
+            <button onclick="selectFolder('${f._id}', '${f.folder_name}')"
+              class="px-2.5 py-1 hover:bg-indigo-50 text-gray-700 hover:text-indigo-700 font-medium flex items-center gap-1.5 transition">
+              <span class="text-indigo-500">📁</span> <span>${f.folder_name}</span>
+            </button>
+            <button onclick="promptRenameFolder('${f._id}', '${f.folder_name}')" title="Ganti Nama Folder"
+              class="px-1.5 py-1 text-gray-400 hover:text-indigo-600 hover:bg-gray-100 border-l border-gray-200 transition text-[11px]">
+              ✎
+            </button>
+            <button onclick="deleteFolder('${f._id}', '${f.folder_name}')" title="Hapus Folder"
+              class="px-1.5 py-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 border-l border-gray-200 transition text-[11px]">
+              &times;
+            </button>
+          </div>`
+          )
+          .join('');
+      }
+
+      const q = new URLSearchParams({ status: currentViewMode });
+      if (currentFolderId && currentViewMode === 'active') {
+        q.set('folder_id', currentFolderId);
+      }
+      const res = await fetch(`/api/files?${q.toString()}`);
+      const data = await res.json();
+      allLoadedFiles = data.files || [];
+
+      if (currentViewMode === 'active') {
+        updateCategoryCards(allLoadedFiles);
+      }
+      renderFilesTable(allLoadedFiles);
+      refreshUserQuota();
+    }
+
+    async function promptRenameFolder(folderId, oldName) {
+      const newName = prompt(`Masukkan nama baru untuk folder '${oldName}':`, oldName);
+      if (!newName || newName.trim() === '' || newName.trim() === oldName) return;
+
+      const res = await fetch(`/api/folders/${folderId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ folder_name: newName.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal mengganti nama folder', 'error');
+        return;
+      }
+      if (currentFolderId === folderId) {
+        currentFolderName = data.folder_name;
+      }
+      showToast(data.message, 'success');
+      loadWorkspace();
+    }
+
+    async function deleteFolder(folderId, folderName) {
+      if (!confirm(`Hapus folder '${folderName}'? (File di dalamnya akan dipindahkan ke Tempat Sampah)`)) return;
+      const res = await fetch(`/api/folders/${folderId}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal menghapus folder', 'error');
+        return;
+      }
+      if (currentFolderId === folderId) {
+        currentFolderId = null;
+        currentFolderName = 'Root';
+      }
+      showToast(data.message, 'info');
+      loadWorkspace();
+    }
+
+    function syncSearch(val) {
+      const q = (val || '').toLowerCase().trim();
+      if (!q) {
+        renderFilesTable(allLoadedFiles);
+        return;
+      }
+      const filtered = allLoadedFiles.filter((f) => {
+        const nameMatch = (f.filename || '').toLowerCase().includes(q);
+        const hashMatch = (f.latest_version?.sha256_hash || '').toLowerCase().includes(q);
+        return nameMatch || hashMatch;
+      });
+      renderFilesTable(filtered);
+    }
+
+    function getFileIconBadge(ext) {
+      const e = (ext || '').toLowerCase();
+      if (['.pdf', '.doc', '.docx', '.ppt', '.pptx'].includes(e)) {
+        return '<div class="w-9 h-9 rounded-xl bg-indigo-50 text-[#4B3F97] flex items-center justify-center font-bold text-[10px] uppercase shrink-0">' + e.replace('.', '') + '</div>';
+      }
+      if (['.xls', '.xlsx', '.csv'].includes(e)) {
+        return '<div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold text-[10px] uppercase shrink-0">' + e.replace('.', '') + '</div>';
+      }
+      if (['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg'].includes(e)) {
+        return '<div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-[10px] uppercase shrink-0">' + e.replace('.', '') + '</div>';
+      }
+      return '<div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center font-bold text-[10px] uppercase shrink-0">' + (e.replace('.', '') || 'FILE') + '</div>';
+    }
+
+    function renderFilesTable(filesList) {
+      const tbody = document.getElementById('filesTableBody');
+      const mobileBox = document.getElementById('filesMobileCards');
+
+      if (!filesList || filesList.length === 0) {
+        const emptyText =
+          currentViewMode === 'active'
+            ? 'Belum ada file tersimpan pada folder ini.'
+            : 'Tempat sampah (Trash) kosong.';
+        tbody.innerHTML = `<tr><td colspan="6" class="py-12 text-center text-gray-400">${emptyText}</td></tr>`;
+        mobileBox.innerHTML = `<div class="py-10 px-4 text-center text-xs text-gray-400">${emptyText}</div>`;
+        return;
+      }
+
+      // 1. Render Mobile Cards (< md)
+      mobileBox.innerHTML = filesList
+        .map((file) => {
+          const ver = file.latest_version || {};
+          const meta = file.storage_metadata || {};
+          const hashShort = ver.sha256_hash
+            ? `${ver.sha256_hash.slice(0, 8)}...${ver.sha256_hash.slice(-6)}`
+            : '-';
+
+          if (currentViewMode === 'deleted') {
+            return `
+              <div class="p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-semibold text-sm text-gray-800 break-all">${file.filename}</div>
+                  <span class="px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 font-mono text-xs shrink-0">v${file.latest_version_number}</span>
+                </div>
+                <div class="text-[11px] text-rose-600">Dihapus: ${new Date(file.deleted_at).toLocaleString('id-ID')}</div>
+                <div class="flex gap-2 pt-1">
+                  <button onclick="restoreFromTrash('${file._id}')" class="flex-1 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Pulihkan</button>
+                  <button onclick="permanentDelete('${file._id}')" class="flex-1 py-2 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold">Hapus Permanen</button>
+                </div>
+              </div>`;
+          }
+
+          return `
+            <div class="p-4 space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  ${getFileIconBadge(file.extension)}
+                  <div class="min-w-0">
+                    <div class="font-semibold text-sm text-gray-800 truncate">${file.filename}</div>
+                    <div class="text-[11px] text-gray-400 mt-0.5">${formatBytes(ver.file_size)} • ${new Date(file.updated_at).toLocaleDateString('id-ID')}</div>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-[#4B3F97] border border-indigo-100 font-mono text-xs font-bold shrink-0">
+                  v${file.latest_version_number}
+                </span>
+              </div>
+
+              <div class="flex items-center justify-between text-[11px] bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100">
+                <span class="font-mono text-gray-500">SHA-256: ${hashShort}</span>
+                <span class="font-medium text-emerald-700">${meta.storage_type === 'cold-archive' ? 'Cold Archive' : 'Hot Storage'}</span>
+              </div>
+
+              <div class="grid grid-cols-4 gap-1.5 pt-0.5 text-xs">
+                <button onclick="openHistoryModal('${file._id}')" class="py-2 rounded-lg bg-[#4B3F97] text-white font-semibold text-center">Riwayat</button>
+                <button onclick="generateDownloadLink('${file._id}', ${file.latest_version_number})" class="py-2 rounded-lg bg-indigo-50 text-[#4B3F97] font-semibold text-center">Unduh</button>
+                <button onclick="promptRename('${file._id}', '${file.filename}')" class="py-2 rounded-lg bg-gray-100 text-gray-700 font-medium text-center">Rename</button>
+                <button onclick="softDeleteFile('${file._id}')" class="py-2 rounded-lg bg-rose-50 text-rose-600 font-medium text-center">Hapus</button>
+              </div>
+            </div>`;
+        })
+        .join('');
+
+      // 2. Render Desktop Table (>= md)
+      tbody.innerHTML = filesList
+        .map((file) => {
+          const ver = file.latest_version || {};
+          const meta = file.storage_metadata || {};
+          const hashShort = ver.sha256_hash
+            ? `${ver.sha256_hash.slice(0, 10)}...${ver.sha256_hash.slice(-6)}`
+            : '-';
+          const tierBadge =
+            meta.storage_type === 'cold-archive'
+              ? '<span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200 font-medium text-[10px]">Cold Archive</span>'
+              : '<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium text-[10px]">Hot Storage</span>';
+
+          if (currentViewMode === 'deleted') {
+            return `
+              <tr class="hover:bg-gray-50/80 transition">
+                <td class="py-3.5 px-5 font-semibold text-gray-800">${file.filename}</td>
+                <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 font-mono font-medium">v${file.latest_version_number}</span></td>
+                <td class="py-3.5 px-4 text-gray-600">${formatBytes(ver.file_size)}</td>
+                <td class="py-3.5 px-4 font-mono text-gray-500">${hashShort}</td>
+                <td class="py-3.5 px-4 text-rose-600">${new Date(file.deleted_at).toLocaleString('id-ID')}</td>
+                <td class="py-3.5 px-5 text-right space-x-1.5">
+                  <button onclick="restoreFromTrash('${file._id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium transition">Pulihkan</button>
+                  <button onclick="permanentDelete('${file._id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-medium transition">Hapus Permanen</button>
+                </td>
+              </tr>`;
+          }
+
+          return `
+            <tr class="hover:bg-gray-50/90 transition">
+              <td class="py-3.5 px-5">
+                <div class="flex items-center gap-3">
+                  ${getFileIconBadge(file.extension)}
+                  <div>
+                    <div class="font-semibold text-gray-800">${file.filename}</div>
+                    <div class="text-[11px] text-gray-400">${file.mime_type}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-3.5 px-4">
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-[#4B3F97] border border-indigo-100 font-mono font-bold">
+                  v${file.latest_version_number}
+                </span>
+                ${
+                  ver.restored_from_version
+                    ? `<span class="ml-1 text-[10px] text-amber-600 font-medium">(dari v${ver.restored_from_version})</span>`
+                    : ''
+                }
+              </td>
+              <td class="py-3.5 px-4 font-medium text-gray-600">${formatBytes(ver.file_size)}</td>
+              <td class="py-3.5 px-4">
+                <div class="font-mono text-gray-500 text-[11px]" title="${ver.sha256_hash || ''}">${hashShort}</div>
+                <div class="mt-1 flex items-center gap-1.5">
+                  ${tierBadge}
+                  <span class="text-[10px] text-gray-400 font-mono">ref:${meta.reference_count || 1}</span>
+                </div>
+              </td>
+              <td class="py-3.5 px-4 text-gray-500">${new Date(file.updated_at).toLocaleString('id-ID')}</td>
+              <td class="py-3.5 px-5 text-right whitespace-nowrap space-x-1">
+                <button onclick="openHistoryModal('${file._id}')"
+                  class="px-3 py-1.5 rounded-lg bg-[#4B3F97] hover:bg-[#3f3482] text-white font-medium transition">
+                  Riwayat
+                </button>
+                <button onclick="generateDownloadLink('${file._id}', ${file.latest_version_number})"
+                  class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#4B3F97] font-medium transition">
+                  Unduh
+                </button>
+                <button onclick="promptRename('${file._id}', '${file.filename}')"
+                  class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium transition">
+                  Rename
+                </button>
+                <button onclick="softDeleteFile('${file._id}')"
+                  class="px-2.5 py-1.5 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 font-medium transition" title="Pindahkan ke Tempat Sampah">
+                  Hapus
+                </button>
+              </td>
+            </tr>`;
+        })
+        .join('');
+    }
+
+    async function handleUpload(e) {
+      e.preventDefault();
+      const fileInput = document.getElementById('fileInput');
+      if (!fileInput.files || fileInput.files.length === 0) return;
+
+      const btn = document.getElementById('uploadBtn');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Mengunggah...';
+
+      const formData = new FormData();
+      if (currentFolderId) {
+        formData.append('folder_id', currentFolderId);
+      }
+      formData.append('file', fileInput.files[0]);
+
+      try {
+        const res = await fetch('/api/files/upload', {
+          method: 'POST',
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || 'Upload gagal', 'error');
+        } else if (data.identical) {
+          showToast(data.message, 'warn');
+        } else {
+          showToast(data.message, 'success');
+          fileInput.value = '';
+          await loadWorkspace();
+        }
+      } catch (err) {
+        showToast('Gagal mengunggah: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    }
+
+    async function promptRename(fileId, currentName) {
+      const newName = prompt(
+        `Masukkan nama baru untuk '${currentName}':`,
+        currentName
+      );
+      if (!newName || newName.trim() === '' || newName === currentName) return;
+
+      const res = await fetch(`/api/files/${fileId}/rename`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ new_filename: newName.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal mengganti nama', 'error');
+        return;
+      }
+      showToast(data.message, 'success');
+      loadWorkspace();
+    }
+
+    async function openHistoryModal(fileId) {
+      const res = await fetch(`/api/files/${fileId}/history`);
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal memuat riwayat', 'error');
+        return;
+      }
+
+      document.getElementById('modalFileName').textContent =
+        `${data.file.filename} — Versi Aktif v${data.file.latest_version_number}`;
+      document.getElementById('modalParallelBadge').textContent =
+        `Dimuat secara paralel dalam ${data.parallel_execution_ms} ms`;
+
+      const vContainer = document.getElementById('modalVersionsList');
+      vContainer.innerHTML = (data.versions || [])
+        .map((v) => {
+          const isLatest = v.version_number === data.file.latest_version_number;
+          const sInfo = v.storage_info || {};
+          const extracted = sInfo.extracted_attributes || {};
+          return `
+            <div class="p-4 rounded-xl border ${
+              isLatest
+                ? 'bg-indigo-50/40 border-indigo-200'
+                : 'bg-white border-gray-200'
+            } flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="space-y-1.5 text-xs min-w-0">
+                <div class="flex items-center flex-wrap gap-2">
+                  <span class="px-2.5 py-0.5 rounded-md font-mono font-bold ${
+                    isLatest
+                      ? 'bg-[#4B3F97] text-white'
+                      : 'bg-gray-100 text-gray-700'
+                  }">v${v.version_number}</span>
+                  ${
+                    isLatest
+                      ? '<span class="text-[11px] font-semibold text-emerald-600">● Versi Aktif Saat Ini</span>'
+                      : ''
+                  }
+                  ${
+                    v.restored_from_version
+                      ? `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-medium text-[11px]">Hasil pulihan dari v${v.restored_from_version}</span>`
+                      : ''
+                  }
+                  <span class="text-gray-500">Oleh <b class="text-gray-700">${v.uploader_username}</b> • ${new Date(
+            v.created_at
+          ).toLocaleString('id-ID')}</span>
+                </div>
+                <div class="font-mono text-[11px] text-gray-600 break-all">
+                  <span class="text-gray-400">SHA-256:</span> ${v.sha256_hash}
+                </div>
+                <div class="flex flex-wrap gap-3 text-[11px] text-gray-500">
+                  <span>Ukuran: <b class="text-gray-700">${formatBytes(v.file_size)}</b></span>
+                  <span>Penyimpanan: <b class="text-emerald-700">${sInfo.storage_type || 'hot-storage'}</b></span>
+                </div>
+                <details class="mt-1.5">
+                  <summary class="cursor-pointer text-[11px] font-semibold text-[#4B3F97] hover:underline">
+                    Lihat Detail Karakteristik File
+                  </summary>
+                  <pre class="mt-1.5 p-2.5 rounded-lg bg-gray-50 border border-gray-200 font-mono text-[11px] text-gray-600 whitespace-pre-wrap overflow-x-auto">${JSON.stringify(extracted, null, 2)}</pre>
+                </details>
+              </div>
+
+              <div class="flex flex-row lg:flex-col gap-2 shrink-0">
+                <button onclick="generateDownloadLink('${data.file._id}', ${v.version_number})"
+                  class="flex-1 lg:flex-none px-3.5 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#4B3F97] text-xs font-semibold transition text-center">
+                  Unduh v${v.version_number}
+                </button>
+                ${
+                  !isLatest
+                    ? `<button onclick="restoreVersion('${data.file._id}', ${v.version_number})"
+                        title="Jadikan isi v${v.version_number} sebagai versi aktif terbaru"
+                        class="flex-1 lg:flex-none px-3.5 py-2 rounded-lg bg-[#4B3F97] hover:bg-[#3f3482] text-white text-xs font-semibold transition text-center">
+                        Pulihkan Versi Ini
+                      </button>`
+                    : ''
+                }
+              </div>
+            </div>`;
+        })
+        .join('');
+
+      const aContainer = document.getElementById('modalActivityList');
+      aContainer.innerHTML = (data.activity_logs || [])
+        .map(
+          (log) => `
+          <div class="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+            <div class="min-w-0">
+              <span class="px-2 py-0.5 rounded bg-indigo-50 text-[#4B3F97] font-mono font-semibold uppercase text-[10px]">${log.action}</span>
+              <span class="ml-2 text-gray-700">oleh <b>${log.username}</b></span>
+            </div>
+            <div class="text-[11px] text-gray-400 shrink-0">
+              ${new Date(log.timestamp).toLocaleString('id-ID')}
+            </div>
+          </div>`
+        )
+        .join('');
+
+      const modal = document.getElementById('historyModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHistoryModal() {
+      const modal = document.getElementById('historyModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function restoreVersion(fileId, versionNumber) {
+      const res = await fetch(`/api/files/${fileId}/restore/${versionNumber}`, {
+        method: 'POST',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal memulihkan versi', 'error');
+        return;
+      }
+      showToast(data.message, 'success');
+      await openHistoryModal(fileId);
+      await loadWorkspace();
+    }
+
+    // Popup Unduhan Sederhana & Bersih (Poin #4)
+    async function generateDownloadLink(fileId, versionNumber) {
+      const res = await fetch(`/api/files/${fileId}/download/${versionNumber}`);
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal menyiapkan unduhan', 'error');
+        return;
+      }
+
+      const content = document.getElementById('downloadModalContent');
+      content.innerHTML = `
+        <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-1.5 text-xs">
+          <div class="font-semibold text-gray-800 break-all">${data.download_filename}</div>
+          <div class="text-gray-500">Ukuran: <b>${formatBytes(data.file_size)}</b> • Versi <b>v${data.version_number}</b></div>
+          <div class="text-[11px] text-amber-600 font-medium">
+            Tautan unduhan ini aktif selama <b>${data.ttl_seconds} detik</b> (hingga pukul ${new Date(data.expires_at).toLocaleTimeString('id-ID')}).
+          </div>
+        </div>
+
+        <a href="${data.edge_url}" target="_blank"
+          class="block w-full py-3 px-4 rounded-xl bg-[#4B3F97] hover:bg-[#3f3482] text-white font-semibold text-sm text-center transition shadow-sm">
+          Unduh File Sekarang
+        </a>
+
+        <details class="pt-1 border-t border-gray-100 text-[11px] text-gray-500">
+          <summary class="cursor-pointer hover:text-gray-700 font-medium">
+            Mode Pengujian Teknis (Bandingkan Tanpa Cache)
+          </summary>
+          <div class="mt-2 p-2.5 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-between gap-2">
+            <span>Unduh langsung dari server utama tanpa akselerasi cache:</span>
+            <a href="${data.direct_url}" target="_blank" class="px-2.5 py-1 rounded bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold shrink-0">
+              Unduh Direct
+            </a>
+          </div>
+        </details>
+      `;
+
+      const modal = document.getElementById('downloadModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDownloadModal() {
+      const modal = document.getElementById('downloadModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function softDeleteFile(fileId) {
+      const res = await fetch(`/api/files/${fileId}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal menghapus file', 'error');
+        return;
+      }
+      showToast(data.message, 'warn');
+      loadWorkspace();
+    }
+
+    async function restoreFromTrash(fileId) {
+      const res = await fetch(`/api/files/${fileId}/restore-trash`, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal memulihkan file', 'error');
+        return;
+      }
+      showToast(data.message, 'success');
+      loadWorkspace();
+    }
+
+    async function permanentDelete(fileId) {
+      if (!confirm('Hapus file ini beserta seluruh versinya secara permanen?')) return;
+      const res = await fetch(`/api/files/${fileId}/permanent`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal menghapus permanen', 'error');
+        return;
+      }
+      showToast(data.message, 'info');
+      loadWorkspace();
+    }
+
+    checkSession();
+  </script>
+</body>
+</html>

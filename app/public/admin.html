@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin — Verso</title>
+  <link rel="icon" type="image/jpeg" href="/logo-verso.jpeg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .soft-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 10px 30px -12px rgba(79, 70, 229, 0.07);
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen antialiased">
+  <!-- Header (Clean White Theme, Khusus Monitoring Cloud Service) -->
+  <header class="border-b border-gray-200 bg-white sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="/logo-verso.jpeg" alt="Logo Verso" class="w-9 h-9 object-contain rounded-lg shrink-0" />
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-sm sm:text-base text-gray-800 truncate">Verso — Cloud Service Monitor</h1>
+            <span class="hidden sm:inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              VPN Admin
+            </span>
+          </div>
+          <p id="vpnStatusSubtitle" class="text-[11px] text-gray-400 font-mono truncate">Memverifikasi sesi Administrator...</p>
+        </div>
+      </div>
+
+      <div id="adminNavActions" class="hidden flex items-center gap-2 shrink-0">
+        <button onclick="loadDashboard()"
+          class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-medium text-gray-700 transition">
+          Refresh
+        </button>
+        <button onclick="logoutAdmin()"
+          class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-600 border border-rose-200 transition">
+          Keluar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toastBox" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 max-w-md hidden"></div>
+
+  <!-- Admin Login View (Jika belum login saat mengakses /admin via VPN) -->
+  <main id="adminLoginView" class="hidden max-w-md mx-auto mt-14 px-4">
+    <div class="soft-card rounded-2xl p-6 sm:p-8 bg-white">
+      <div class="text-center mb-6">
+        <img src="/logo-verso.jpeg" alt="Logo Verso" class="w-14 h-14 object-contain mx-auto mb-2" />
+        <h2 class="text-base font-bold text-gray-800">Login Administrator Verso</h2>
+        <p class="text-xs text-gray-500 mt-1">Panel Monitoring Layanan Cloud & Manajemen Pengguna</p>
+      </div>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">Username Admin</label>
+          <input id="admUser" type="text" value="admin" required
+            class="w-full px-3.5 py-2.5 rounded-lg bg-gray-50 border border-gray-200 text-sm text-gray-800" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">Password Admin</label>
+          <input id="admPass" type="password" required placeholder="Masukkan password admin..."
+            class="w-full px-3.5 py-2.5 rounded-lg bg-gray-50 border border-gray-200 text-sm text-gray-800" />
+        </div>
+        <button type="submit"
+          class="w-full py-2.5 rounded-lg bg-[#4B3F97] hover:bg-[#3f3482] text-white font-semibold text-sm transition">
+          Masuk ke Panel Admin
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Main Admin Monitoring & User CRUD Workspace -->
+  <main id="adminWorkspaceView" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Top Resource Metrics -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-[#F4F3FF] border border-indigo-100 rounded-2xl p-4">
+        <div class="text-xs text-gray-500 font-medium">CPU Load & Cores</div>
+        <div id="metricCpu" class="text-xl sm:text-2xl font-bold text-[#4B3F97] mt-1">-</div>
+        <div id="metricCpuSub" class="text-[11px] font-mono text-gray-500 mt-1"></div>
+      </div>
+      <div class="bg-[#EEFCFA] border border-teal-100 rounded-2xl p-4">
+        <div class="text-xs text-gray-500 font-medium">Penggunaan RAM VM</div>
+        <div id="metricRam" class="text-xl sm:text-2xl font-bold text-teal-700 mt-1">-</div>
+        <div id="metricRamSub" class="text-[11px] font-mono text-gray-500 mt-1"></div>
+      </div>
+      <div class="bg-[#FFF9EB] border border-amber-100 rounded-2xl p-4">
+        <div class="text-xs text-gray-500 font-medium">Kapasitas Disk VM</div>
+        <div id="metricDisk" class="text-xl sm:text-2xl font-bold text-amber-700 mt-1">-</div>
+        <div id="metricDiskSub" class="text-[11px] font-mono text-gray-500 mt-1"></div>
+      </div>
+      <div class="bg-[#FFF2F0] border border-rose-100 rounded-2xl p-4">
+        <div class="text-xs text-gray-500 font-medium">SeaweedFS Storage</div>
+        <div id="metricSeaweed" class="text-xl sm:text-2xl font-bold text-rose-700 mt-1">-</div>
+        <div id="metricSeaweedSub" class="text-[11px] font-mono text-gray-500 mt-1"></div>
+      </div>
+    </div>
+
+    <!-- Section: Manajemen Pengguna, Alokasi Storage, & Bekukan Akun (Privasi File Terjaga) -->
+    <div class="soft-card rounded-2xl p-4 sm:p-6 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm sm:text-base font-bold text-gray-800">Manajemen Akun Pengguna & Alokasi Storage</h2>
+          <div class="relative group inline-block">
+            <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden')"
+              class="w-4 h-4 rounded-full bg-gray-100 hover:bg-indigo-100 text-gray-500 hover:text-indigo-600 text-[10px] font-bold flex items-center justify-center">i</button>
+            <div class="hidden group-hover:block absolute left-0 top-6 w-72 sm:w-80 p-3.5 rounded-xl bg-gray-900 text-white text-xs shadow-xl z-40 leading-relaxed">
+              <div class="font-semibold text-indigo-300 mb-1">Privasi Pengguna Terlindungi</div>
+              Admin dapat menambah pengguna, mengatur kuota kapasitas (default 5 GB), membekukan akun, atau menghapus akun, namun <b>tidak dapat melihat daftar nama maupun isi file</b> milik pengguna.
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Tambah Pengguna Cepat -->
+        <form onsubmit="handleCreateUser(event)" class="flex flex-wrap sm:flex-nowrap items-center gap-2 text-xs">
+          <input id="newUsername" type="text" required placeholder="Username baru..."
+            class="w-full sm:w-36 px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-gray-800" />
+          <input id="newUserPass" type="password" required placeholder="Password..."
+            class="w-full sm:w-32 px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-gray-800" />
+          <div class="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5">
+            <input id="newUserQuotaGb" type="number" step="0.5" min="0.5" value="5" required
+              class="w-12 bg-transparent text-gray-800 font-mono font-semibold focus:outline-none text-center" />
+            <span class="text-gray-500 font-medium">GB</span>
+          </div>
+          <button type="submit"
+            class="w-full sm:w-auto px-4 py-2 rounded-lg bg-[#4B3F97] hover:bg-[#3f3482] text-white font-semibold transition whitespace-nowrap">
+            + Tambah User
+          </button>
+        </form>
+      </div>
+
+      <!-- Daftar Pengguna (Responsive Cards di HP, Tabel di Desktop) -->
+      <div id="usersListContainer" class="divide-y divide-gray-100 text-xs"></div>
+    </div>
+
+    <!-- Middle Grid: Kebijakan Retensi, 10 Koleksi MongoDB, & Backup/RTO -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <!-- Kebijakan Retensi & Validasi -->
+      <div class="soft-card rounded-2xl p-5 space-y-4">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-bold text-gray-800">Kebijakan Retensi & Sistem</h2>
+          <div class="relative group inline-block">
+            <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden')"
+              class="w-4 h-4 rounded-full bg-gray-100 hover:bg-indigo-100 text-gray-500 hover:text-indigo-600 text-[10px] font-bold flex items-center justify-center">i</button>
+            <div class="hidden group-hover:block absolute left-0 top-6 w-72 p-3 rounded-xl bg-gray-900 text-white text-xs shadow-xl z-40">
+              Mengatur batas jumlah versi maksimal per file, usia versi, durasi kedaluwarsa Pre-signed URL, dan mode pemindahan ke Cold Archive.
+            </div>
+          </div>
+        </div>
+
+        <form onsubmit="savePolicy(event)" class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-gray-600 font-medium mb-1">Maks Versi / File</label>
+              <input id="polMaxVersions" type="number" min="1" required
+                class="w-full px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-gray-800 font-mono" />
+            </div>
+            <div>
+              <label class="block text-gray-600 font-medium mb-1">Usia Maks (Hari)</label>
+              <input id="polMaxAge" type="number" min="1" required
+                class="w-full px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-gray-800 font-mono" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-gray-600 font-medium mb-1">Retensi Trash (Hari)</label>
+              <input id="polTrashDays" type="number" min="1" required
+                class="w-full px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-gray-800 font-mono" />
+            </div>
+            <div>
+              <label class="block text-gray-600 font-medium mb-1">TTL Link Unduh (Detik)</label>
+              <input id="polPresignedTtl" type="number" min="5" required
+                class="w-full px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-[#4B3F97] font-mono font-bold" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-gray-600 font-medium mb-1">Mode Retensi Versi Lama</label>
+            <select id="polArchiveMode"
+              class="w-full px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-gray-800">
+              <option value="cold_tier">Pindahkan ke Cold-Archive Bucket</option>
+              <option value="delete">Hapus Permanen (Proteksi Ref Count)</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2 pt-1">
+            <input id="polStrict1Kb" type="checkbox" class="rounded border-gray-300" />
+            <label for="polStrict1Kb" class="text-gray-600">Mode Ketat Ukuran Minimum 1 KB</label>
+          </div>
+
+          <button type="submit"
+            class="w-full py-2.5 rounded-lg bg-[#4B3F97] hover:bg-[#3f3482] text-white font-semibold transition">
+            Simpan Kebijakan
+          </button>
+        </form>
+
+        <div class="pt-3 border-t border-gray-100">
+          <button onclick="triggerRetentionWorker()"
+            class="w-full py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-xs transition">
+            Jalankan Worker Retensi Sekarang
+          </button>
+        </div>
+      </div>
+
+      <!-- 10 Koleksi MongoDB -->
+      <div class="soft-card rounded-2xl p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <h2 class="text-sm font-bold text-gray-800">10 Koleksi Big Data MongoDB</h2>
+            <div class="relative group inline-block">
+              <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden')"
+                class="w-4 h-4 rounded-full bg-gray-100 hover:bg-indigo-100 text-gray-500 hover:text-indigo-600 text-[10px] font-bold flex items-center justify-center">i</button>
+              <div class="hidden group-hover:block absolute left-0 top-6 w-72 p-3 rounded-xl bg-gray-900 text-white text-xs shadow-xl z-40">
+                Menampilkan jumlah dokumen aktif pada ke-10 koleksi Document & Time-Series di MongoDB.
+              </div>
+            </div>
+          </div>
+          <div id="mongoCollectionsGrid" class="grid grid-cols-2 gap-2 text-xs"></div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-gray-100">
+          <div class="text-xs font-semibold text-gray-600 mb-2">Agregasi Event (analytics_events):</div>
+          <div id="analyticsPills" class="flex flex-wrap gap-1.5 text-[11px] font-mono"></div>
+        </div>
+      </div>
+
+      <!-- Backup & Disaster Recovery -->
+      <div class="soft-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <h2 class="text-sm font-bold text-gray-800">Backup & Pemulihan (RTO)</h2>
+            <div class="relative group inline-block">
+              <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden')"
+                class="w-4 h-4 rounded-full bg-gray-100 hover:bg-indigo-100 text-gray-500 hover:text-indigo-600 text-[10px] font-bold flex items-center justify-center">i</button>
+              <div class="hidden group-hover:block absolute right-0 top-6 w-72 p-3 rounded-xl bg-gray-900 text-white text-xs shadow-xl z-40">
+                Mencadangkan database dengan mongodump --gzip dan menyalin snapshot objek SeaweedFS serta menghitung waktu pemulihan (RTO).
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-2 mb-4">
+            <button onclick="runBackupNow()"
+              class="flex-1 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition">
+              + Buat Backup
+            </button>
+            <button onclick="runRestoreLatest()"
+              class="flex-1 py-2 px-3 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs transition">
+              Uji Restore
+            </button>
+          </div>
+
+          <div class="text-xs font-semibold text-gray-600 mb-2">Arsip Backup Tersedia:</div>
+          <div id="backupsList" class="space-y-2 max-h-56 overflow-y-auto text-xs"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Grid: Processing Jobs & Anonymized Activity Logs -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="soft-card rounded-2xl p-5">
+        <h3 class="text-sm font-bold text-gray-800 mb-3">Antrean & Riwayat Job Asynchronous (processing_jobs)</h3>
+        <div id="jobsList" class="divide-y divide-gray-100 text-xs max-h-72 overflow-y-auto"></div>
+      </div>
+
+      <div class="soft-card rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-gray-800">Log Aktivitas Layanan (Nama File Disensor)</h3>
+          <span class="text-[10px] px-2 py-0.5 rounded bg-gray-100 text-gray-500 font-medium">Privasi Aktif</span>
+        </div>
+        <div id="adminLogsList" class="divide-y divide-gray-100 text-xs max-h-72 overflow-y-auto"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const _origFetch = window.fetch;
+    window.fetch = function(url, options = {}) {
+      options.headers = Object.assign({ 'ngrok-skip-browser-warning': 'true' }, options.headers || {});
+      return _origFetch(url, options);
+    };
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastBox');
+      const styles = {
+        info: 'bg-white border-indigo-500 text-gray-800',
+        success: 'bg-white border-emerald-500 text-gray-800',
+        warn: 'bg-white border-amber-500 text-gray-800',
+        error: 'bg-white border-red-500 text-red-700',
+      };
+      box.className = `fixed bottom-4 right-4 left-4 sm:left-auto z-50 max-w-md border-l-4 border border-gray-200 rounded-xl p-4 shadow-xl text-xs font-medium ${styles[type] || styles.info}`;
+      box.innerHTML = msg;
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 5000);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('admUser').value.trim();
+      const password = document.getElementById('admPass').value;
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal login admin', 'error');
+        return;
+      }
+      if (data.user?.role !== 'admin') {
+        showToast('Akun ini bukan Administrator.', 'error');
+        return;
+      }
+      showToast('Berhasil masuk sebagai Administrator.', 'success');
+      loadDashboard();
+    }
+
+    async function logoutAdmin() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.replace('/');
+    }
+
+    function renderUsersList(users) {
+      const box = document.getElementById('usersListContainer');
+      if (!users || users.length === 0) {
+        box.innerHTML = '<div class="py-8 text-center text-gray-400">Belum ada akun pengguna terdaftar. Gunakan form di atas untuk menambah pengguna.</div>';
+        return;
+      }
+
+      box.innerHTML = users
+        .map((u) => {
+          const isFrozen = u.status === 'frozen';
+          const quotaGb = Number((u.quota_bytes / (1024 * 1024 * 1024)).toFixed(2));
+          const pct = Math.min(100, Number(((u.used_bytes / u.quota_bytes) * 100).toFixed(1)));
+          const badge = isFrozen
+            ? '<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 font-semibold text-[10px]">Dibekukan</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[10px]">Aktif</span>';
+
+          return `
+            <div class="py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="space-y-1.5 flex-1 max-w-xl">
+                <div class="flex items-center flex-wrap gap-2">
+                  <span class="font-bold text-sm text-gray-800">${u.username}</span>
+                  ${badge}
+                  <span class="text-[11px] text-gray-400">• ${u.files_count} file (${u.versions_count} versi) • Nama file disembunyikan</span>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-gray-600">
+                  <span>Pemakaian Kapasitas Storage:</span>
+                  <span class="font-mono font-semibold text-[#4B3F97]">${formatBytes(u.used_bytes)} / ${quotaGb} GB (${pct}%)</span>
+                </div>
+                <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full ${isFrozen ? 'bg-gray-400' : 'bg-[#4B3F97]'} rounded-full" style="width: ${Math.max(1, pct)}%"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button onclick="promptQuota('${u._id}', '${u.username}', ${quotaGb})"
+                  class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#4B3F97] font-semibold transition">
+                  Atur Kuota (${quotaGb} GB)
+                </button>
+                <button onclick="toggleFreezeUser('${u._id}', '${u.username}', '${isFrozen ? 'active' : 'frozen'}')"
+                  class="px-3 py-1.5 rounded-lg ${
+                    isFrozen
+                      ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                      : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
+                  } font-semibold transition">
+                  ${isFrozen ? 'Aktifkan Akun' : 'Bekukan Akun'}
+                </button>
+                <button onclick="promptResetPassword('${u._id}', '${u.username}')"
+                  class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium transition">
+                  Reset Password
+                </button>
+                <button onclick="deleteUserAccount('${u._id}', '${u.username}')"
+                  class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-medium transition">
+                  Hapus
+                </button>
+              </div>
+            </div>`;
+        })
+        .join('');
+    }
+
+    async function handleCreateUser(e) {
+      e.preventDefault();
+      const username = document.getElementById('newUsername').value.trim();
+      const password = document.getElementById('newUserPass').value;
+      const quota_gb = Number(document.getElementById('newUserQuotaGb').value || 5);
+
+      const res = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password, quota_gb }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal membuat user', 'error');
+        return;
+      }
+      document.getElementById('newUsername').value = '';
+      document.getElementById('newUserPass').value = '';
+      showToast(data.message, 'success');
+      loadDashboard();
+    }
+
+    async function promptQuota(userId, username, currentGb) {
+      const input = prompt(
+        `Masukkan alokasi kuota storage baru (dalam GB) untuk pengguna '${username}':`,
+        currentGb
+      );
+      if (input === null || input.trim() === '') return;
+      const quota_gb = Number(input);
+      if (isNaN(quota_gb) || quota_gb <= 0) {
+        showToast('Nilai kuota GB tidak valid.', 'error');
+        return;
+      }
+      const res = await fetch(`/api/admin/users/${userId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quota_gb }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal mengubah kuota', 'error');
+        return;
+      }
+      showToast(`Kuota '${username}' diubah menjadi ${quota_gb} GB.`, 'success');
+      loadDashboard();
+    }
+
+    async function toggleFreezeUser(userId, username, targetStatus) {
+      const confirmMsg =
+        targetStatus === 'frozen'
+          ? `Bekukan akun '${username}'? Pengguna tidak akan bisa login hingga diaktifkan kembali.`
+          : `Aktifkan kembali akun '${username}'?`;
+      if (!confirm(confirmMsg)) return;
+
+      const res = await fetch(`/api/admin/users/${userId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: targetStatus }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal memperbarui status akun', 'error');
+        return;
+      }
+      showToast(
+        targetStatus === 'frozen'
+          ? `Akun '${username}' telah dibekukan.`
+          : `Akun '${username}' telah diaktifkan kembali.`,
+        'success'
+      );
+      loadDashboard();
+    }
+
+    async function promptResetPassword(userId, username) {
+      const new_password = prompt(
+        `Masukkan password baru (minimal 6 karakter) untuk '${username}':`
+      );
+      if (!new_password) return;
+      if (new_password.length < 6) {
+        showToast('Password minimal 6 karakter.', 'error');
+        return;
+      }
+      const res = await fetch(`/api/admin/users/${userId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ new_password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal mereset password', 'error');
+        return;
+      }
+      showToast(`Password '${username}' berhasil diperbarui.`, 'success');
+    }
+
+    async function deleteUserAccount(userId, username) {
+      if (!confirm(`Hapus permanen akun '${username}' beserta seluruh pemakaian penyimpanannya?`)) return;
+      const res = await fetch(`/api/admin/users/${userId}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal menghapus pengguna', 'error');
+        return;
+      }
+      showToast(data.message, 'info');
+      loadDashboard();
+    }
+
+    async function loadDashboard() {
+      const res = await fetch('/api/admin/dashboard');
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById('adminWorkspaceView').classList.add('hidden');
+        document.getElementById('adminNavActions').classList.add('hidden');
+        document.getElementById('adminLoginView').classList.remove('hidden');
+        document.getElementById('vpnStatusSubtitle').textContent = 'Silakan login dengan akun Administrator';
+        return;
+      }
+
+      document.getElementById('adminLoginView').classList.add('hidden');
+      document.getElementById('adminWorkspaceView').classList.remove('hidden');
+      document.getElementById('adminNavActions').classList.remove('hidden');
+
+      document.getElementById('vpnStatusSubtitle').textContent =
+        `IP VPN: ${data.client_ip} • Monitoring paralel ${data.parallel_fetch_ms} ms`;
+
+      const m = data.metrics;
+      document.getElementById('metricCpu').textContent = `${m.os.cpu_percent}%`;
+      document.getElementById('metricCpuSub').textContent = `Load 1m: ${m.os.load_1m} (${m.os.cpu_cores} vCPU)`;
+
+      document.getElementById('metricRam').textContent = `${m.os.ram_percent}%`;
+      document.getElementById('metricRamSub').textContent = `${m.os.ram_used_mb} MB / ${m.os.ram_total_mb} MB`;
+
+      document.getElementById('metricDisk').textContent = `${m.disk.disk_percent}%`;
+      document.getElementById('metricDiskSub').textContent = `Terpakai ${m.disk.disk_used_gb} GB / ${m.disk.disk_total_gb} GB`;
+
+      document.getElementById('metricSeaweed').textContent = `${m.seaweedfs.total_objects || 0} Objek`;
+      document.getElementById('metricSeaweedSub').textContent =
+        `Hot: ${m.seaweedfs.hot_objects} (${formatBytes(m.seaweedfs.hot_size_bytes)}) • Cold: ${m.seaweedfs.cold_objects}`;
+
+      renderUsersList(data.users_list || []);
+
+      if (data.policy) {
+        document.getElementById('polMaxVersions').value = data.policy.max_versions;
+        document.getElementById('polMaxAge').value = data.policy.max_age_days;
+        document.getElementById('polTrashDays').value = data.policy.trash_retention_days;
+        document.getElementById('polPresignedTtl').value = data.policy.presigned_ttl_seconds;
+        document.getElementById('polArchiveMode').value = data.policy.archive_mode;
+        document.getElementById('polStrict1Kb').checked = Boolean(data.policy.strict_min_size_1kb);
+      }
+
+      const cols = m.mongodb.collections || {};
+      document.getElementById('mongoCollectionsGrid').innerHTML = Object.entries(cols)
+        .map(
+          ([name, count]) => `
+          <div class="p-2.5 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-between">
+            <span class="font-mono text-gray-600 truncate mr-1">${name}</span>
+            <span class="font-mono font-bold text-[#4B3F97]">${count}</span>
+          </div>`
+        )
+        .join('');
+
+      document.getElementById('analyticsPills').innerHTML = (data.analytics_breakdown || [])
+        .map(
+          (a) => `
+          <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-[#4B3F97] border border-indigo-100">
+            ${a._id}: <b>${a.count}</b>
+          </span>`
+        )
+        .join('');
+
+      const bContainer = document.getElementById('backupsList');
+      if (!data.backups || data.backups.length === 0) {
+        bContainer.innerHTML = '<div class="text-gray-400">Belum ada arsip backup.</div>';
+      } else {
+        bContainer.innerHTML = data.backups
+          .map(
+            (b) => `
+            <div class="p-2.5 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-between gap-2">
+              <div class="font-mono text-[11px] min-w-0">
+                <div class="text-gray-800 font-semibold truncate">${b.backup_id}</div>
+                <div class="text-gray-500">Objek: ${b.objects_count ?? 0} • ${formatBytes(b.mongo_archive_size_bytes)}</div>
+              </div>
+              <button onclick="runRestoreSpecific('${b.backup_id}')"
+                class="px-2.5 py-1 rounded-lg bg-[#4B3F97] hover:bg-[#3f3482] text-white text-[11px] font-semibold transition shrink-0">
+                Restore
+              </button>
+            </div>`
+          )
+          .join('');
+      }
+
+      document.getElementById('jobsList').innerHTML = (data.recent_jobs || [])
+        .map(
+          (j) => `
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="px-2 py-0.5 rounded bg-indigo-50 text-[#4B3F97] font-mono text-[10px] font-semibold">${j.job_type}</span>
+              <span class="ml-1.5 font-mono text-[11px] text-gray-700 break-all">${j.input_reference}</span>
+              <div class="text-[11px] font-mono text-gray-400 mt-0.5">${JSON.stringify(j.metrics || {})}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded font-mono text-[10px] shrink-0 ${
+              j.status === 'completed'
+                ? 'bg-emerald-50 text-emerald-700'
+                : 'bg-amber-50 text-amber-700'
+            }">${j.status}</span>
+          </div>`
+        )
+        .join('');
+
+      document.getElementById('adminLogsList').innerHTML = (data.recent_logs || [])
+        .map(
+          (l) => `
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 font-mono text-[10px] uppercase font-semibold">${l.action}</span>
+              <span class="ml-1.5 text-gray-700"><b>${l.username}</b></span>
+              <div class="text-[11px] font-mono text-gray-400 mt-0.5 break-all">${JSON.stringify(l.details || {})}</div>
+            </div>
+            <span class="text-[10px] font-mono text-gray-400 shrink-0">${new Date(l.timestamp).toLocaleTimeString('id-ID')}</span>
+          </div>`
+        )
+        .join('');
+    }
+
+    async function savePolicy(e) {
+      e.preventDefault();
+      const body = {
+        max_versions: Number(document.getElementById('polMaxVersions').value),
+        max_age_days: Number(document.getElementById('polMaxAge').value),
+        trash_retention_days: Number(document.getElementById('polTrashDays').value),
+        presigned_ttl_seconds: Number(document.getElementById('polPresignedTtl').value),
+        archive_mode: document.getElementById('polArchiveMode').value,
+        strict_min_size_1kb: document.getElementById('polStrict1Kb').checked,
+      };
+      const res = await fetch('/api/admin/policy', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal menyimpan kebijakan', 'error');
+        return;
+      }
+      showToast(data.message, 'success');
+      loadDashboard();
+    }
+
+    async function triggerRetentionWorker() {
+      const res = await fetch('/api/admin/retention/run', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal menjalankan worker retensi', 'error');
+        return;
+      }
+      const r = data.result;
+      showToast(
+        `${data.message} (File: ${r.files_checked}, Cold Archive: ${r.versions_archived}, Dihapus: ${r.versions_deleted})`,
+        'success'
+      );
+      loadDashboard();
+    }
+
+    async function runBackupNow() {
+      showToast('Menjalankan mongodump --gzip & snapshot SeaweedFS...', 'info');
+      const res = await fetch('/api/admin/backup/create', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Backup gagal', 'error');
+        return;
+      }
+      showToast(`${data.message} (${data.backup.backup_id})`, 'success');
+      loadDashboard();
+    }
+
+    async function runRestoreLatest() {
+      if (!confirm('Pulihkan database MongoDB dan objek SeaweedFS dari backup terbaru?')) return;
+      const res = await fetch('/api/admin/backup/restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Restore gagal', 'error');
+        return;
+      }
+      showToast(data.message, 'success');
+      loadDashboard();
+    }
+
+    async function runRestoreSpecific(backupId) {
+      if (!confirm(`Pulihkan sistem ke state '${backupId}'?`)) return;
+      const res = await fetch('/api/admin/backup/restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ backup_id: backupId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Restore gagal', 'error');
+        return;
+      }
+      showToast(data.message, 'success');
+      loadDashboard();
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

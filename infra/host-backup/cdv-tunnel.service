@@ -1,0 +1,14 @@
+[Unit]
+Description=Ngrok Static HTTPS Tunnel for Verso (deflate-moonlit-breeding.ngrok-free.dev)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=arvin
+ExecStart=/usr/local/bin/ngrok http --url=deflate-moonlit-breeding.ngrok-free.dev 127.0.0.1:8080 --log=/home/arvin/cloud-data-versioning/tunnel.log
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

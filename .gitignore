@@ -1,0 +1,8 @@
+node_modules/
+app/node_modules/
+app/dist/
+tunnel.log
+*.log
+infra/nginx/certs/*.key
+infra/nginx/certs/*.crt
+.DS_Store
