@@ -1,0 +1,24 @@
+;
+; BIND9 Forward Zone File for verso.local
+;
+$TTL    604800
+@       IN      SOA     ns1.verso.local. admin.verso.local. (
+                              2026120201 ; Serial
+                              604800     ; Refresh
+                              86400      ; Retry
+                              2419200    ; Expire
+                              604800 )   ; Negative Cache TTL
+;
+; Name Server & Mail Exchange Records
+@       IN      NS      ns1.verso.local.
+@       IN      MX  10  mail.verso.local.
+
+; A Records (Resolusi Subdomain Layanan Verso ke VPN Gateway 10.8.0.1)
+@       IN      A       10.8.0.1
+ns1     IN      A       10.8.0.1
+app     IN      A       10.8.0.1
+admin   IN      A       10.8.0.1
+mail    IN      A       10.8.0.1
+status  IN      A       10.8.0.1
+storage IN      A       10.8.0.1
+www     IN      CNAME   app.verso.local.

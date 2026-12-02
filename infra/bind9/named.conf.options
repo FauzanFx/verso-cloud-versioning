@@ -1,0 +1,24 @@
+acl "verso_trusted" {
+    127.0.0.0/8;
+    10.8.0.0/24;
+    172.16.0.0/12;
+};
+
+options {
+    directory "/var/cache/bind";
+
+    listen-on port 53 { 127.0.0.1; 10.8.0.1; 172.18.0.1; };
+    listen-on-v6 { none; };
+
+    allow-query { verso_trusted; };
+    recursion yes;
+    allow-recursion { verso_trusted; };
+    allow-transfer { none; };
+
+    forwarders {
+        1.1.1.1;
+        8.8.8.8;
+    };
+
+    dnssec-validation auto;
+};

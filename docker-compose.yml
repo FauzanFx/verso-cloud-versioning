@@ -49,6 +49,41 @@ services:
     networks:
       - cdv-net
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: cdv-mailpit
+    restart: unless-stopped
+    environment:
+      - MP_MAX_MESSAGES=500
+      - MP_SMTP_AUTH_ACCEPT_ANY=1
+      - MP_SMTP_AUTH_ALLOW_INSECURE=1
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    deploy:
+      resources:
+        limits:
+          memory: 80M
+    networks:
+      - cdv-net
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: cdv-uptime-kuma
+    restart: unless-stopped
+    volumes:
+      - uptime_kuma_data:/app/data
+    ports:
+      - "127.0.0.1:3001:3001"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    deploy:
+      resources:
+        limits:
+          memory: 220M
+    networks:
+      - cdv-net
+
   app:
     build:
       context: ./app
@@ -61,6 +96,11 @@ services:
       - S3_ENDPOINT=http://seaweedfs:8333
       - SEAWEED_MASTER_URL=http://seaweedfs:9333
       - SEAWEED_FILER_URL=http://seaweedfs:8888
+      - SMTP_HOST=172.18.0.1
+      - SMTP_PORT=25
+      - MAIL_FROM=Verso Cloud <noreply@verso.local>
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - /home/arvin/backups:/backups
     ports:
@@ -69,6 +109,8 @@ services:
       mongodb:
         condition: service_healthy
       seaweedfs:
+        condition: service_started
+      mailpit:
         condition: service_started
     deploy:
       resources:
@@ -89,6 +131,8 @@ services:
     depends_on:
       - app
       - seaweedfs
+      - mailpit
+      - uptime-kuma
     deploy:
       resources:
         limits:
@@ -98,6 +142,7 @@ volumes:
   mongodb_data:
   seaweedfs_data:
   nginx_cache:
+  uptime_kuma_data:
 
 networks:
   cdv-net:

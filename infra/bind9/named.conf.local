@@ -1,0 +1,11 @@
+// Forward Zone untuk ekosistem domain privat Verso
+zone "verso.local" {
+    type master;
+    file "/etc/bind/db.verso.local";
+};
+
+// Reverse DNS Zone untuk subnet VPN WireGuard (10.8.0.0/24)
+zone "0.8.10.in-addr.arpa" {
+    type master;
+    file "/etc/bind/db.10.8.0";
+};

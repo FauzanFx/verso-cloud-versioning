@@ -1,0 +1,16 @@
+;
+; BIND9 Reverse DNS Zone File for 10.8.0.0/24 (WireGuard VPN)
+;
+$TTL    604800
+@       IN      SOA     ns1.verso.local. admin.verso.local. (
+                              2026120201 ; Serial
+                              604800     ; Refresh
+                              86400      ; Retry
+                              2419200    ; Expire
+                              604800 )   ; Negative Cache TTL
+;
+@       IN      NS      ns1.verso.local.
+1       IN      PTR     verso.local.
+1       IN      PTR     admin.verso.local.
+1       IN      PTR     mail.verso.local.
+2       IN      PTR     vpn-admin-client.verso.local.

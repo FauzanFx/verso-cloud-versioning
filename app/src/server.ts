@@ -36,6 +36,7 @@ import {
   createSystemBackup,
   restoreSystemBackup,
 } from './worker';
+import { sendNotificationEmailAsync } from './mailer';
 
 dotenv.config();
 
@@ -354,6 +355,16 @@ app.get('/api/internal/verify-presigned', (req: Request, res: Response) => {
   }
 });
 
+// Health check endpoint for Uptime Kuma monitoring (status.verso.local)
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.json({
+    status: 'ok',
+    service: 'verso-cloud-app',
+    dns_zone: 'verso.local',
+    timestamp: new Date().toISOString(),
+  });
+});
+
 // ============================================================================
 // 2. AUTENTIKASI & PENGGUNA (F1)
 // ============================================================================
@@ -399,6 +410,14 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
     };
     const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' });
     res.cookie('cdv_token', token, { httpOnly: true, sameSite: 'lax' });
+
+    sendNotificationEmailAsync({
+      to: `${username}@verso.local`,
+      subject: 'Selamat Datang di Verso Cloud',
+      title: `Halo, ${username}!`,
+      bodyHtml: `<p>Akun <b>Verso</b> Anda telah berhasil didaftarkan dengan alokasi penyimpanan default <b>5 GB</b> dan perlindungan versi otomatis (<b>v1–v5</b>).</p>`,
+    });
+
     res.status(201).json({ token, user: payload, redirect_to: '/' });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -1826,6 +1845,12 @@ app.post(
   async (req: Request, res: Response) => {
     try {
       const info = await createSystemBackup(req.user!.username);
+      sendNotificationEmailAsync({
+        to: 'admin@verso.local',
+        subject: `Backup Sistem Selesai (${info.backup_id})`,
+        title: 'Backup MongoDB & SeaweedFS Berhasil',
+        bodyHtml: `<p>Arsip backup <code>${info.backup_id}</code> selesai dibuat oleh <b>${req.user!.username}</b>.</p><ul><li>Jumlah Objek S3: <b>${info.objects_count}</b></li><li>Ukuran Arsip MongoDB: <b>${info.mongo_archive_size_bytes} bytes</b></li><li>Durasi: <b>${info.duration_ms} ms</b></li></ul>`,
+      });
       res.json({
         message:
           'Backup MongoDB (mongodump --gzip) & Snapshot SeaweedFS berhasil dibuat.',
@@ -1941,6 +1966,31 @@ app.patch(
       }
 
       await Collections.users.updateOne({ _id: targetId }, { $set: updates });
+
+      if (updates.status === 'frozen') {
+        sendNotificationEmailAsync({
+          to: `${user.username}@verso.local`,
+          subject: 'Pemberitahuan: Akun Anda Dibekukan',
+          title: 'Status Akun: Dibekukan (Frozen)',
+          bodyHtml: `<p>Halo <b>${user.username}</b>, akun Verso Anda saat ini telah <b>dibekukan</b> oleh Administrator. Seluruh file Anda tetap tersimpan aman hingga akun diaktifkan kembali.</p>`,
+        });
+      } else if (updates.status === 'active') {
+        sendNotificationEmailAsync({
+          to: `${user.username}@verso.local`,
+          subject: 'Pemberitahuan: Akun Anda Aktif Kembali',
+          title: 'Status Akun: Aktif',
+          bodyHtml: `<p>Halo <b>${user.username}</b>, akun Verso Anda telah <b>diaktifkan kembali</b> oleh Administrator. Anda kini dapat login kembali seperti biasa.</p>`,
+        });
+      }
+      if (updates.quota_bytes !== undefined) {
+        const newGb = (updates.quota_bytes / (1024 * 1024 * 1024)).toFixed(2);
+        sendNotificationEmailAsync({
+          to: `${user.username}@verso.local`,
+          subject: `Alokasi Kuota Storage Diubah Menjadi ${newGb} GB`,
+          title: 'Pembaruan Alokasi Kuota Penyimpanan',
+          bodyHtml: `<p>Halo <b>${user.username}</b>, Administrator telah memperbarui alokasi kapasitas penyimpanan akun Anda menjadi <b>${newGb} GB</b>.</p>`,
+        });
+      }
 
       res.json({
         message: `Data pengguna '${user.username}' berhasil diperbarui.`,

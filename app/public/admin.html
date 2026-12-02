@@ -79,6 +79,30 @@
 
   <!-- Main Admin Monitoring & User CRUD Workspace -->
   <main id="adminWorkspaceView" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Pintasan Layanan Infrastruktur AMJ (Private DNS verso.local via VPN WireGuard) -->
+    <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-[#4B3F97] border border-indigo-100 font-mono text-[11px] font-bold">
+          DNS Bind9: verso.local
+        </span>
+        <span class="text-xs text-gray-500 hidden md:inline">Akses layanan server privat melalui subnet VPN WireGuard (10.8.0.1)</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <a href="https://status.verso.local" target="_blank"
+          class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold transition">
+          Uptime Kuma (status.verso.local)
+        </a>
+        <a href="https://mail.verso.local" target="_blank"
+          class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#4B3F97] border border-indigo-200 font-semibold transition">
+          Webmail Notifikasi (mail.verso.local)
+        </a>
+        <a href="https://storage.verso.local" target="_blank"
+          class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold transition">
+          SeaweedFS UI (storage.verso.local)
+        </a>
+      </div>
+    </div>
+
     <!-- Top Resource Metrics -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       <div class="bg-[#F4F3FF] border border-indigo-100 rounded-2xl p-4">
