@@ -1,0 +1,9 @@
+[Interface]
+Address = 10.8.0.1/24
+ListenPort = 51820
+PrivateKey = <SERVER_WIREGUARD_PRIVATE_KEY>
+
+# Peer 1: Admin Laptop / Host
+[Peer]
+PublicKey = <CLIENT_WIREGUARD_PUBLIC_KEY>
+AllowedIPs = 10.8.0.2/32

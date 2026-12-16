@@ -3,6 +3,12 @@ app/node_modules/
 app/dist/
 tunnel.log
 *.log
+.env
 infra/nginx/certs/*.key
 infra/nginx/certs/*.crt
+infra/seaweedfs/s3.json
+infra/host-backup/wg0.conf
+wireguard-admin-client.conf
+app/public/*.pdf
+app/public/*.zip
 .DS_Store

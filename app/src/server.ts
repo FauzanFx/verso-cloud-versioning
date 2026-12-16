@@ -1925,6 +1925,13 @@ app.post(
         created_at: new Date(),
       });
 
+      sendNotificationEmailAsync({
+        to: `${username}@verso.local`,
+        subject: 'Akun Verso Anda Telah Dibuat oleh Administrator',
+        title: `Selamat Datang, ${username}!`,
+        bodyHtml: `<p>Administrator telah membuatkan akun <b>Verso</b> untuk Anda dengan alokasi penyimpanan sebesar <b>${quotaGb} GB</b> dan perlindungan versi otomatis (<b>v1–v5</b>).</p>`,
+      });
+
       res.status(201).json({
         message: `Akun pengguna '${username}' berhasil dibuat dengan alokasi kuota ${quotaGb} GB.`,
         user_id: insert.insertedId,
@@ -2057,6 +2064,13 @@ app.delete(
           );
         }
       }
+
+      sendNotificationEmailAsync({
+        to: `${user.username}@verso.local`,
+        subject: `Pemberitahuan: Akun '${user.username}' Telah Dihapus`,
+        title: 'Penghapusan Akun Verso',
+        bodyHtml: `<p>Akun Verso <b>${user.username}</b> beserta seluruh data dan objek penyimpanannya telah dihapus permanen oleh Administrator.</p>`,
+      });
 
       res.json({
         message: `Akun pengguna '${user.username}' beserta seluruh penyimpanan objeknya telah dihapus.`,

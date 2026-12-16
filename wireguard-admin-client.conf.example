@@ -1,0 +1,10 @@
+[Interface]
+PrivateKey = <CLIENT_WIREGUARD_PRIVATE_KEY>
+Address = 10.8.0.2/24
+DNS = 10.8.0.1
+
+[Peer]
+PublicKey = <SERVER_WIREGUARD_PUBLIC_KEY>
+Endpoint = <SERVER_PUBLIC_OR_TAILSCALE_IP>:51820
+AllowedIPs = 10.8.0.0/24
+PersistentKeepalive = 25
